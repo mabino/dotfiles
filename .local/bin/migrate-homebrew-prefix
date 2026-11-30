@@ -123,6 +123,13 @@ self_delete() {
     return 0
   fi
   if command -v yadm >/dev/null 2>&1 && yadm ls-files --error-unmatch "$SCRIPT_PATH" >/dev/null 2>&1; then
+    # Sparse-checkout recomputes skip-worktree on checkout/pull, so also exclude via pattern
+    if [[ "$(yadm gitconfig --get core.sparseCheckout 2>/dev/null)" == true ]]; then
+      local sparse_file rel_path
+      sparse_file="$(yadm rev-parse --git-dir)/info/sparse-checkout"
+      rel_path="/${SCRIPT_PATH#"$HOME"/}"
+      grep -qxF "!$rel_path" "$sparse_file" 2>/dev/null || echo "!$rel_path" >> "$sparse_file"
+    fi
     yadm update-index --skip-worktree "$SCRIPT_PATH" 2>/dev/null || true
   fi
   rm -f "$SCRIPT_PATH"

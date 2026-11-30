@@ -4,6 +4,16 @@
 
 set -euo pipefail
 
+# Keep repo-only files (e.g. LICENSE.md) out of $HOME via sparse-checkout
+if command -v yadm >/dev/null 2>&1; then
+  _yadm_git_dir="$(yadm rev-parse --git-dir)"
+  mkdir -p "$_yadm_git_dir/info"
+  printf "%s\n" "/*" "!/LICENSE.md" > "$_yadm_git_dir/info/sparse-checkout"
+  yadm gitconfig core.sparseCheckout true
+  yadm read-tree -mu HEAD
+  unset _yadm_git_dir
+fi
+
 BOOTSTRAP_MAC="$HOME/.local/bin/bootstrap-mac"
 if [[ -x "$BOOTSTRAP_MAC" ]]; then
   exec "$BOOTSTRAP_MAC" "$@"

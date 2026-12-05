@@ -1,6 +1,7 @@
 tap "anomalyco/tap"
 tap "frankea/whisky"
 tap "stupside/tap", trusted: { casks: ["castor"] }
+tap "xbox/tap"
 # Simple, modern, secure file encryption
 brew "age"
 # Mozilla CA certificate store
@@ -121,6 +122,8 @@ brew "gnutls"
 brew "libxml2"
 # Terminal-based AI coding assistant
 cask "claude-code@latest"
+# Build, release, and operate XBOX games from your terminal
+cask "xbox/tap/cli", trusted: true
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
 # Brings the power of Copilot coding agent directly to your terminal
@@ -135,9 +138,10 @@ cask "ungoogled-chromium"
 cask "frankea/whisky/whisky", trusted: true
 # Terminal interface for Antigravity agents
 cask "antigravity-cli"
+cargo "vtracer-cli"
+cargo "goboscript", source: "https://github.com/aspizu/goboscript"
+cargo "sb2gs-cli", source: "https://github.com/aspizu/sb2gs"
 uv "mlx-lm"
 npm "corepack"
 uv "huggingface-hub"
 uv "agy-swap"
-cargo "goboscript", source: "https://github.com/aspizu/goboscript"
-cargo "sb2gs-cli", source: "https://github.com/aspizu/sb2gs"

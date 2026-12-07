@@ -493,11 +493,17 @@ fi
 
 # Link master AI instruction file
 mkdir -p "$HOME/.claude" "$HOME/.gemini" "$HOME/.copilot"
-if [[ -f "$HOME/.AGENT.md" ]]; then
-  ln -sf "$HOME/.AGENT.md" "$HOME/.claude/CLAUDE.md"
-  ln -sf "$HOME/.AGENT.md" "$HOME/.gemini/GEMINI.md"
-  ln -sf "$HOME/.AGENT.md" "$HOME/.copilot/copilot-instructions.md"
-  log_success "AI instruction symlinks configured for Claude, Gemini, and Copilot."
+AGENTS_MASTER=""
+if [[ -f "$HOME/.AGENTS.md" ]]; then
+  AGENTS_MASTER="$HOME/.AGENTS.md"
+elif [[ -f "$HOME/.AGENT.md" ]]; then
+  AGENTS_MASTER="$HOME/.AGENT.md"
+fi
+if [[ -n "$AGENTS_MASTER" ]]; then
+  ln -sf "$AGENTS_MASTER" "$HOME/.claude/CLAUDE.md"
+  ln -sf "$AGENTS_MASTER" "$HOME/.gemini/GEMINI.md"
+  ln -sf "$AGENTS_MASTER" "$HOME/.copilot/copilot-instructions.md"
+  log_success "AI instruction symlinks configured from ${AGENTS_MASTER} for Claude, Gemini, and Copilot."
 fi
 
 # Verify / Install Oh My Zsh
@@ -528,16 +534,66 @@ if command -v mise >/dev/null 2>&1; then
   mise install 2>/dev/null || true
 fi
 
-# --- Step 9: Local MLX Agent Stack (High-Memory Apple Silicon) ---
-if [[ "$SKIP_LOCAL_AGENT" -eq 0 && -x "$HOME/.local/bin/bootstrap-local-agent" ]]; then
-  log_info "Step 9/9: Evaluating local MLX coding agent stack eligibility..."
-  if [[ "$SILENT" -eq 1 ]]; then
-    "$HOME/.local/bin/bootstrap-local-agent" --silent || log_warn "Local agent bootstrap skipped or encountered issues."
+# --- Helper: Deploy hardware-sized local LLM stack (llmkit) ---
+setup_llmkit() {
+  local llmkit_dir="${LLMKIT_DIR:-$HOME/.local/share/llmkit}"
+  local llmkit_repo="${LLMKIT_REPO:-git@github.com:mabino/llmkit.git}"
+
+  if ! command -v uv >/dev/null 2>&1; then
+    log_warn "uv not installed; skipping llmkit setup."
+    return 0
+  fi
+
+  if [[ -d "${llmkit_dir}/.git" ]]; then
+    log_info "Updating llmkit at ${llmkit_dir}..."
+    git -C "$llmkit_dir" pull --ff-only || log_warn "Could not fast-forward llmkit."
   else
-    "$HOME/.local/bin/bootstrap-local-agent" || log_warn "Local agent bootstrap skipped or encountered issues."
+    log_info "Cloning ${llmkit_repo} -> ${llmkit_dir}..."
+    mkdir -p "$(dirname "$llmkit_dir")"
+    if ! git clone "$llmkit_repo" "$llmkit_dir"; then
+      log_warn "Could not clone ${llmkit_repo} (verify SSH/GitHub access)."
+      return 0
+    fi
+  fi
+
+  zsh "${llmkit_dir}/scripts/setup.zsh" || {
+    log_warn "llmkit setup.zsh encountered an issue."
+    return 0
+  }
+
+  export PATH="$HOME/.local/bin:$PATH"
+  if command -v llmkit >/dev/null 2>&1; then
+    if [[ ! -f "$HOME/.config/llmkit/profile.toml" ]]; then
+      llmkit init-profile --template personal || true
+    fi
+    llmkit sync || log_warn "llmkit sync encountered an issue."
+    if command -v llama-swap >/dev/null 2>&1; then
+      llmkit service install || log_warn "llmkit service install encountered an issue."
+    fi
+    llmkit doctor || true
+    log_success "llmkit synced and ready for OpenCode."
+  fi
+}
+
+# --- Step 9: Local LLM & MLX Agent Stack (Apple Silicon) ---
+if [[ "$SKIP_LOCAL_AGENT" -eq 0 ]]; then
+  log_info "Step 9/9: Configuring local LLM stack (llmkit + OpenCode)..."
+  if prompt_confirm "Deploy hardware-sized local LLM stack via llmkit?" 1; then
+    setup_llmkit || log_warn "llmkit setup skipped or encountered issues."
+  else
+    log_info "Skipping llmkit per user choice."
+  fi
+
+  if [[ -x "$HOME/.local/bin/bootstrap-local-agent" ]]; then
+    log_info "Evaluating legacy local MLX coding agent stack eligibility..."
+    if [[ "$SILENT" -eq 1 ]]; then
+      "$HOME/.local/bin/bootstrap-local-agent" --silent || log_warn "Local agent bootstrap skipped or encountered issues."
+    else
+      "$HOME/.local/bin/bootstrap-local-agent" || log_warn "Local agent bootstrap skipped or encountered issues."
+    fi
   fi
 else
-  log_info "Step 9/9: Skipping local MLX coding agent stack."
+  log_info "Step 9/9: Skipping local LLM & MLX agent stack."
 fi
 
 echo
@@ -549,9 +605,11 @@ echo -e "Summary for ${BOLD}${MACHINE_ID}${RESET}:"
 echo -e "  • SSH Key:       ~/.ssh/${KEY_NAME} (stored in Keychain)"
 echo -e "  • GitHub Auth:   Public key registered as '${MACHINE_ID}'"
 echo -e "  • Dotfiles:      Managed via yadm (remote: ${DOTFILES_REPO})"
-echo -e "  • AI Master:     ~/.AGENT.md (linked to Claude, Gemini, Copilot)"
+echo -e "  • AI Master:     ~/.AGENTS.md (linked to Claude, Gemini, Copilot, OpenCode)"
+echo -e "  • Local LLM:     llmkit (profile: ~/.config/llmkit/profile.toml)"
 echo
 echo -e "Next steps:"
 echo -e "  1. Reload your shell: ${BOLD}exec zsh${RESET} or open a new terminal tab"
 echo -e "  2. Verify SSH and Keychain status anytime via: ${BOLD}ssh-reconcile status${RESET}"
+echo -e "  3. Verify local LLM router & OpenCode wiring via: ${BOLD}llmkit doctor && llmkit status${RESET}"
 echo

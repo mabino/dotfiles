@@ -1,0 +1,35 @@
+# Personal profile (~/.config/llmkit/profile.toml)
+# Tracked in mabino/dotfiles via yadm (zero secrets stored here).
+
+name = "personal"
+tier = "auto" # Auto-detects 32g / 64g / 128g / 256g from `sysctl hw.memsize`
+
+[server]
+host = "127.0.0.1"
+port = 8080
+idle_ttl_seconds = 900 # Unload inactive local models after 15 min (~15 MB idle RAM)
+
+[opencode]
+default_model = "local/coder"
+small_model = "local/fast"
+instructions = ["~/.AGENTS.md"] # Respects yadm-managed symlinked ~/.AGENTS.md
+
+[providers.openrouter]
+enabled = true
+api_key_env = "OPENROUTER_API_KEY" # Export in ~/.zshrc via Keychain/Vaultwarden
+
+# Optional: route to your homelab LiteLLM gateway when on LAN/VPN
+# [providers.homelab]
+# enabled = true
+# name = "Homelab LiteLLM"
+# base_url = "https://agents.binolabs.com/litellm/v1"
+# api_key_env = "HOMELAB_LITELLM_API_KEY"
+#
+# [providers.homelab.models.local-default]
+# name = "Homelab Local Default"
+# context_length = 131072
+# max_output = 16384
+
+# Optional per-role override for this environment:
+# [models.coder]
+# repo = "mlx-community/Qwen2.5-Coder-32B-Instruct-8bit"

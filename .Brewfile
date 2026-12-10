@@ -1,5 +1,6 @@
 tap "anomalyco/tap"
 tap "frankea/whisky"
+tap "fulviofreitas/eeroctl"
 tap "mostlygeek/llama-swap"
 tap "stupside/tap", trusted: { casks: ["castor"] }
 tap "xbox/tap"
@@ -83,8 +84,6 @@ brew "macmon"
 brew "mise"
 # Create, run, and share large language models (LLMs)
 brew "ollama"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3"
 # AI agent toolkit
 brew "pi-coding-agent"
 # Convert bitmaps to vector graphics
@@ -121,8 +120,12 @@ brew "yt-dlp"
 brew "zoxide"
 # OpenCode V2 - the AI coding agent for the terminal
 brew "anomalyco/tap/opencode-v2", trusted: true
+# Command-line interface for managing Eero mesh Wi-Fi networks
+brew "fulviofreitas/eeroctl/eeroctl", trusted: true
 # Proxy server for swapping models on llama.cpp
 brew "mostlygeek/llama-swap/llama-swap", trusted: true
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Terminal interface for Antigravity agents
 cask "antigravity-cli"
 # Terminal-based AI coding assistant

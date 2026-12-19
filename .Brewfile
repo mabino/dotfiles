@@ -1,9 +1,9 @@
 tap "anomalyco/tap"
 tap "frankea/whisky"
-tap "fulviofreitas/eeroctl"
-tap "mostlygeek/llama-swap"
 tap "stupside/tap", trusted: { casks: ["castor"] }
 tap "xbox/tap"
+tap "fulviofreitas/eeroctl"
+tap "mostlygeek/llama-swap"
 # Simple, modern, secure file encryption
 brew "age"
 # Mozilla CA certificate store
@@ -26,36 +26,24 @@ brew "colima", restart_service: :changed
 brew "libtiff"
 # Pack, ship and run any application as a lightweight container
 brew "docker"
-# Agent Builder and Runtime by Docker Engineering
-brew "docker-agent"
 # Docker CLI plugin for extended build capabilities with BuildKit
 brew "docker-buildx"
 # Isolated development environments using Docker
 brew "docker-compose"
 # SDL2 compatibility layer that uses SDL3 behind the scenes
 brew "sdl2-compat"
-# DOSBox with accurate emulation and wide testing
-brew "dosbox-x"
 # Play, record, convert, and stream select audio and video codecs
 brew "ffmpeg"
 # CLI application for interacting with a Cloudflare account
 brew "flarectl"
 # Multi-agent workspace manager
 brew "gastown"
-# Interact with Google Gemini AI models from the command-line
-brew "gemini-cli"
 # GitHub command-line tool
 brew "gh"
 # Interpreter for PostScript and PDF
 brew "ghostscript"
-# Distributed revision control system
-brew "git"
 # Quickly rewrite git repository history
 brew "git-filter-repo"
-# Library to load and enumerate PKCS#11 modules
-brew "p11-kit"
-# GNU Transport Layer Security (TLS) Library
-brew "gnutls"
 # Open source programming language to build simple/reliable/efficient software
 brew "go"
 # CLI for Drive, Gmail, Calendar, Sheets, Docs, Chat, Admin, and more
@@ -64,8 +52,6 @@ brew "googleworkspace-cli"
 brew "herdr"
 # Tool to unpack installers created by Inno Setup
 brew "innoextract"
-# GNOME XML library
-brew "libxml2"
 # Lynx-like WWW browser that supports tables, menus, etc.
 brew "links"
 # CLI for the Linode API
@@ -76,16 +62,12 @@ brew "llama.cpp"
 brew "llvm"
 # Create and manage Apple Silicon-native virtual machines
 brew "lume"
-# GNU Binutils for m68k-elf cross development
-brew "m68k-elf-binutils"
-# Sudoless performance monitoring for Apple Silicon processors
-brew "macmon"
 # Polyglot runtime manager (asdf rust clone)
 brew "mise"
 # Create, run, and share large language models (LLMs)
-brew "ollama"
-# AI agent toolkit
-brew "pi-coding-agent"
+brew "ollama", restart_service: :changed
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Convert bitmaps to vector graphics
 brew "potrace"
 # Multi-agent orchestration framework for autonomous AI task completion
@@ -120,16 +102,34 @@ brew "yt-dlp"
 brew "zoxide"
 # OpenCode V2 - the AI coding agent for the terminal
 brew "anomalyco/tap/opencode-v2", trusted: true
+# Agent Builder and Runtime by Docker Engineering
+brew "docker-agent"
+# DOSBox with accurate emulation and wide testing
+brew "dosbox-x"
+# Interact with Google Gemini AI models from the command-line
+brew "gemini-cli"
+# Distributed revision control system
+brew "git"
+# Library to load and enumerate PKCS#11 modules
+brew "p11-kit"
+# GNU Transport Layer Security (TLS) Library
+brew "gnutls"
+# GNOME XML library
+brew "libxml2"
+# GNU Binutils for m68k-elf cross development
+brew "m68k-elf-binutils"
+# Sudoless performance monitoring for Apple Silicon processors
+brew "macmon"
+# AI agent toolkit
+brew "pi-coding-agent"
 # Command-line interface for managing Eero mesh Wi-Fi networks
 brew "fulviofreitas/eeroctl/eeroctl", trusted: true
 # Proxy server for swapping models on llama.cpp
 brew "mostlygeek/llama-swap/llama-swap", trusted: true
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3", link: true
-# Terminal interface for Antigravity agents
-cask "antigravity-cli"
 # Terminal-based AI coding assistant
 cask "claude-code@latest"
+# Build, release, and operate XBOX games from your terminal
+cask "xbox/tap/cli", trusted: true
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
 # Brings the power of Copilot coding agent directly to your terminal
@@ -138,18 +138,18 @@ cask "copilot-cli"
 cask "gcloud-cli"
 # Web browser
 cask "google-chrome"
-# Active community fork of the archived Wine wrapper
-cask "frankea/whisky/whisky", trusted: true
 # Google Chromium, sans integration with Google
 cask "ungoogled-chromium"
-# Build, release, and operate XBOX games from your terminal
-cask "xbox/tap/cli", trusted: true
+# Active community fork of the archived Wine wrapper
+cask "frankea/whisky/whisky", trusted: true
+# Terminal interface for Antigravity agents
+cask "antigravity-cli"
+cargo "vtracer-cli"
 cargo "goboscript", source: "https://github.com/aspizu/goboscript"
 cargo "sb2gs-cli", source: "https://github.com/aspizu/sb2gs"
-cargo "vtracer-cli"
+uv "mlx-lm"
+npm "corepack"
 uv "agy-swap"
 uv "huggingface-hub"
 uv "llmkit"
 uv "mlx-lm", with: ["huggingface-hub"]
-npm "corepack"
-uv "mlx-lm"

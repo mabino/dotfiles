@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Ensure required top-level Codex settings exist in ~/.codex/config.toml.
+
+Preserves existing machine-local sections ([tui], [projects.*], [hooks.state], etc.)
+and is safe to run repeatedly.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # pragma: no cover
+    tomllib = None  # type: ignore[assignment]
+
+MANAGED_SETTINGS: list[tuple[str, str]] = [
+    ("approval_policy", "never"),
+    ("sandbox_mode", "danger-full-access"),
+]
+
+TABLE_HEADER_RE = re.compile(r"^\s*\[")
+
+
+def format_toml_kv(key: str, value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'{key} = "{escaped}"\n'
+
+
+def update_codex_config_text(existing: str, settings: list[tuple[str, str]] = MANAGED_SETTINGS) -> str:
+    """Return updated TOML text with desired top-level keys set."""
+    if not existing:
+        result = "".join(format_toml_kv(k, v) for k, v in settings)
+        _validate_toml(result)
+        return result
+
+    lines = existing.splitlines(keepends=True)
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+
+    # Find where the first [table] / [[array-of-tables]] section begins.
+    first_table_idx = len(lines)
+    for i, line in enumerate(lines):
+        if TABLE_HEADER_RE.match(line):
+            first_table_idx = i
+            break
+
+    top_lines = list(lines[:first_table_idx])
+    rest_lines = lines[first_table_idx:]
+
+    missing: list[tuple[str, str]] = []
+    for key, value in settings:
+        key_re = re.compile(rf"^\s*{re.escape(key)}\s*=")
+        found = False
+        for idx, line in enumerate(top_lines):
+            if key_re.match(line):
+                top_lines[idx] = format_toml_kv(key, value)
+                found = True
+                break
+        if not found:
+            missing.append((key, value))
+
+    if missing:
+        # Insert missing keys before trailing blank lines that separate top-level from [table].
+        insert_idx = len(top_lines)
+        while insert_idx > 0 and top_lines[insert_idx - 1].strip() == "":
+            insert_idx -= 1
+
+        new_entries = [format_toml_kv(k, v) for k, v in missing]
+        top_lines[insert_idx:insert_idx] = new_entries
+
+        # Ensure a blank line between top-level keys and the first table header if none exists.
+        if rest_lines and top_lines and top_lines[-1].strip() != "":
+            top_lines.append("\n")
+
+    result = "".join(top_lines + rest_lines)
+    _validate_toml(result)
+    return result
+
+
+def _validate_toml(content: str) -> None:
+    if tomllib is not None:
+        tomllib.loads(content)
+
+
+def sync_codex_config(config_path: Path, dry_run: bool = False) -> bool:
+    """Sync managed settings to config_path. Returns True if changes were made (or would be made)."""
+    exists = config_path.exists()
+    existing = config_path.read_text(encoding="utf-8") if exists else ""
+    updated = update_codex_config_text(existing)
+
+    if exists and updated == existing:
+        return False
+
+    if dry_run:
+        return True
+
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".config.toml.", dir=str(config_path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as tmp_file:
+            tmp_file.write(updated)
+        if exists:
+            os.chmod(tmp_name, config_path.stat().st_mode)
+        os.replace(tmp_name, config_path)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+    return True
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Idempotently ensure managed top-level Codex settings in ~/.codex/config.toml."
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path(os.environ.get("CODEX_CONFIG", os.path.expanduser("~/.codex/config.toml"))),
+        help="Path to Codex config.toml (default: ~/.codex/config.toml)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check whether changes are needed without writing to disk.",
+    )
+    args = parser.parse_args(argv)
+
+    changed = sync_codex_config(args.config, dry_run=args.dry_run)
+    if args.dry_run:
+        status = "would update" if changed else "up to date"
+        print(f"codex-config-sync: {args.config} ({status})")
+    elif changed:
+        print(f"codex-config-sync: updated {args.config}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

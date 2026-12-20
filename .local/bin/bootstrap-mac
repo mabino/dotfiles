@@ -506,6 +506,12 @@ if [[ -n "$AGENTS_MASTER" ]]; then
   log_success "AI instruction symlinks configured from ${AGENTS_MASTER} for Claude, Gemini, and Copilot."
 fi
 
+# Sync managed Codex CLI defaults (preserves machine-local state in ~/.codex/config.toml)
+if [[ -x "$HOME/.local/bin/codex-config-sync" ]]; then
+  "$HOME/.local/bin/codex-config-sync" >/dev/null 2>&1 || log_warn "Could not sync Codex config."
+  log_success "Codex CLI defaults synchronized (~/.codex/config.toml)."
+fi
+
 # Verify / Install Oh My Zsh
 if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
   log_info "Installing Oh My Zsh (unattended)..."

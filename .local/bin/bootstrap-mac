@@ -506,10 +506,13 @@ if [[ -n "$AGENTS_MASTER" ]]; then
   log_success "AI instruction symlinks configured from ${AGENTS_MASTER} for Claude, Gemini, and Copilot."
 fi
 
-# Sync managed Codex CLI defaults (preserves machine-local state in ~/.codex/config.toml)
+# Sync managed Codex CLI defaults and link the master instructions.
 if [[ -x "$HOME/.local/bin/codex-config-sync" ]]; then
-  "$HOME/.local/bin/codex-config-sync" >/dev/null 2>&1 || log_warn "Could not sync Codex config."
-  log_success "Codex CLI defaults synchronized (~/.codex/config.toml)."
+  if "$HOME/.local/bin/codex-config-sync" >/dev/null; then
+    log_success "Codex CLI defaults and global instructions synchronized."
+  else
+    log_warn "Could not sync Codex config or global instructions."
+  fi
 fi
 
 # Verify / Install Oh My Zsh
@@ -611,7 +614,7 @@ echo -e "Summary for ${BOLD}${MACHINE_ID}${RESET}:"
 echo -e "  • SSH Key:       ~/.ssh/${KEY_NAME} (stored in Keychain)"
 echo -e "  • GitHub Auth:   Public key registered as '${MACHINE_ID}'"
 echo -e "  • Dotfiles:      Managed via yadm (remote: ${DOTFILES_REPO})"
-echo -e "  • AI Master:     ~/.AGENTS.md (linked to Claude, Gemini, Copilot, OpenCode)"
+echo -e "  • AI Master:     ~/.AGENTS.md (linked to Claude, Gemini, Copilot, Codex, OpenCode)"
 echo -e "  • Local LLM:     llmkit (profile: ~/.config/llmkit/profile.toml)"
 echo
 echo -e "Next steps:"

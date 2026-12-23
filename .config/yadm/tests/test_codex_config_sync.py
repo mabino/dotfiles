@@ -94,6 +94,44 @@ class CodexConfigSyncTests(unittest.TestCase):
         self.assertFalse(mod.sync_codex_config(self.config_path))
         self.assertEqual(self.config_path.read_bytes(), first_bytes)
 
+    def test_links_global_instructions_and_is_idempotent(self):
+        master = Path(self.tmp_dir.name) / ".AGENTS.md"
+        master.write_text("Use Linux runners for CI.\n")
+        instructions = self.config_path.parent / "AGENTS.md"
+        self.assertTrue(mod.sync_codex_instructions(self.config_path.parent, master))
+        self.assertTrue(instructions.is_symlink())
+        self.assertEqual(instructions.resolve(), master.resolve())
+        self.assertFalse(mod.sync_codex_instructions(self.config_path.parent, master))
+        master.write_text("Run macOS checks locally.\n")
+        self.assertEqual(instructions.read_text(), master.read_text())
+
+    def test_instructions_dry_run_makes_zero_writes(self):
+        master = Path(self.tmp_dir.name) / ".AGENTS.md"
+        master.write_text("Instructions\n")
+        self.assertTrue(mod.sync_codex_instructions(self.config_path.parent, master, dry_run=True))
+        self.assertFalse(self.config_path.parent.exists())
+
+    def test_preserves_conflicting_instructions(self):
+        master = Path(self.tmp_dir.name) / ".AGENTS.md"
+        master.write_text("Master instructions\n")
+        self.config_path.parent.mkdir()
+        instructions = self.config_path.parent / "AGENTS.md"
+        instructions.write_text("Machine instructions\n")
+        with self.assertRaises(FileExistsError):
+            mod.sync_codex_instructions(self.config_path.parent, master)
+        self.assertEqual(instructions.read_text(), "Machine instructions\n")
+
+    def test_cli_respects_custom_codex_home(self):
+        home = Path(self.tmp_dir.name)
+        master = home / ".AGENTS.md"
+        master.write_text("Global instructions\n")
+        codex_dir = home / "custom-codex"
+        env = {**os.environ, "HOME": str(home), "CODEX_HOME": str(codex_dir)}
+        env.pop("CODEX_CONFIG", None)
+        subprocess.run([str(SCRIPT)], env=env, check=True, capture_output=True)
+        self.assertTrue((codex_dir / "config.toml").is_file())
+        self.assertEqual((codex_dir / "AGENTS.md").resolve(), master.resolve())
+
     def test_dry_run_makes_zero_writes(self):
         res = subprocess.run(
             [str(SCRIPT), "--config", str(self.config_path), "--dry-run"],

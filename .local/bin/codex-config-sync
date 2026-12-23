@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure required top-level Codex settings exist in ~/.codex/config.toml.
+"""Ensure required Codex settings and the global AGENTS.md link exist.
 
 Preserves existing machine-local sections ([tui], [projects.*], [hooks.state], etc.)
 and is safe to run repeatedly.
@@ -116,15 +116,32 @@ def sync_codex_config(config_path: Path, dry_run: bool = False) -> bool:
     return True
 
 
+def sync_codex_instructions(codex_dir: Path, master: Path, dry_run: bool = False) -> bool:
+    """Link the tracked master instructions without overwriting a conflicting file."""
+    if not master.is_file():
+        return False
+
+    instructions = codex_dir / "AGENTS.md"
+    if instructions.is_symlink() and instructions.resolve() == master.resolve():
+        return False
+    if instructions.exists() or instructions.is_symlink():
+        raise FileExistsError(f"{instructions} already exists; merge its instructions into {master} before linking it")
+    if not dry_run:
+        codex_dir.mkdir(parents=True, exist_ok=True)
+        instructions.symlink_to(master.resolve())
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
+    codex_dir = Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser()
     parser = argparse.ArgumentParser(
-        description="Idempotently ensure managed top-level Codex settings in ~/.codex/config.toml."
+        description="Idempotently sync Codex settings and the global AGENTS.md link."
     )
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path(os.environ.get("CODEX_CONFIG", os.path.expanduser("~/.codex/config.toml"))),
-        help="Path to Codex config.toml (default: ~/.codex/config.toml)",
+        default=Path(os.environ.get("CODEX_CONFIG", str(codex_dir / "config.toml"))),
+        help="Path to Codex config.toml (default: $CODEX_HOME/config.toml or ~/.codex/config.toml)",
     )
     parser.add_argument(
         "--dry-run",
@@ -133,11 +150,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    try:
+        linked = sync_codex_instructions(args.config.parent, Path.home() / ".AGENTS.md", dry_run=args.dry_run)
+    except FileExistsError as error:
+        print(f"codex-config-sync: {error}", file=sys.stderr)
+        return 1
     changed = sync_codex_config(args.config, dry_run=args.dry_run)
+    override = args.config.parent / "AGENTS.override.md"
+    if override.is_file() and override.stat().st_size:
+        print(f"codex-config-sync: {override} overrides the master instructions", file=sys.stderr)
     if args.dry_run:
-        status = "would update" if changed else "up to date"
+        status = "would update" if changed or linked else "up to date"
         print(f"codex-config-sync: {args.config} ({status})")
-    elif changed:
+    elif changed or linked:
         print(f"codex-config-sync: updated {args.config}")
     return 0
 

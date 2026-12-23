@@ -49,7 +49,10 @@ To maintain a "Single Source of Truth" across multiple AI assistants (Claude, Ge
   - `~/.claude/CLAUDE.md` -> `~/.AGENTS.md`
   - `~/.gemini/GEMINI.md` -> `~/.AGENTS.md`
   - `~/.copilot/copilot-instructions.md` -> `~/.AGENTS.md`
-- **Benefit**: Update your preferences once in `~/.AGENT.md`, and every AI assistant instantly inherits the changes.
+  - `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) -> `~/.AGENTS.md`
+- **Benefit**: Update your preferences once in `~/.AGENTS.md`. New Codex sessions inherit the changes automatically.
+
+For Codex, `codex-config-sync` creates the link during bootstrap and after yadm pulls. It preserves an existing conflicting instruction file and reports it for reconciliation. Run `dotfiles-doctor` to check the link and detect an active `AGENTS.override.md`. To verify the instructions are loaded in a fresh session, run `codex exec --ephemeral --sandbox read-only --skip-git-repo-check "Without using tools, summarize the global instruction about GitHub CI runners."`
 
 ### 📦 Homebrew Automation
 The `brew` command is wrapped in `~/.zshrc`. 
@@ -69,7 +72,7 @@ Automated hooks in `~/.config/yadm/hooks/`:
 
 ### 🧪 Containerized Testing & CI
 All dotfiles tools (`brewfile-reconcile`, `ssh-reconcile`) include a full unit test suite:
-- **Local & Container Runner**: Execute locally via `python3 -m unittest discover ~/.config/yadm/tests` or containerized via `~/.config/yadm/run_tests_container.sh`.
+- **Local & Container Runner**: Execute locally with Python 3.11 or later via `python3 -m unittest discover ~/.config/yadm/tests` or containerized via `~/.config/yadm/run_tests_container.sh`.
 - **GitHub Actions**: Automated CI workflow (`.github/workflows/ci.yml`) runs tests on Linux in Docker on every push/PR.
 
 ### 🛡 Security & Hygiene

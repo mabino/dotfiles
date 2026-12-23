@@ -24,9 +24,9 @@ mkdir -p "$HOME/.claude" "$HOME/.gemini"
 [[ -L "$HOME/.claude/CLAUDE.md" ]] || ln -sf "$HOME/.AGENTS.md" "$HOME/.claude/CLAUDE.md"
 [[ -L "$HOME/.gemini/GEMINI.md" ]] || ln -sf "$HOME/.AGENTS.md" "$HOME/.gemini/GEMINI.md"
 
-# 4. Sync managed Codex CLI defaults
+# 4. Sync managed Codex CLI defaults and the master instructions link
 if command -v codex-config-sync >/dev/null 2>&1; then
-  codex-config-sync >/dev/null 2>&1 || true
+  codex-config-sync >/dev/null || true
 fi
 
 exit 0

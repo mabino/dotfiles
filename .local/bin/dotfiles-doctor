@@ -56,6 +56,18 @@ for symlink in "${symlinks[@]}"; do
     fi
 done
 
+codex_dir="${CODEX_HOME:-$HOME/.codex}"
+if [[ -L "$codex_dir/AGENTS.md" && "$codex_dir/AGENTS.md" -ef "$HOME/.AGENTS.md" ]]; then
+    log_success "$codex_dir/AGENTS.md → .AGENTS.md"
+else
+    log_error "$codex_dir/AGENTS.md does not link to ~/.AGENTS.md (run: codex-config-sync)"
+    all_good=false
+fi
+if [[ -s "$codex_dir/AGENTS.override.md" ]]; then
+    log_warn "$codex_dir/AGENTS.override.md takes precedence over the master instructions"
+    all_good=false
+fi
+
 if $all_good; then
     log_success "All AI agent symlinks are correct"
 fi
